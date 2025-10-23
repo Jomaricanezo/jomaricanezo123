@@ -1,0 +1,255 @@
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Library Organizer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <style>
+        /* Custom styles for indentation and appearance */
+        .indent-level-0 { font-weight: bold; margin-left: 0rem; color: #007bff; } /* Main Categories */
+        .indent-level-1 { font-weight: 500; margin-left: 1.5rem; color: #28a745; } /* Sub-Categories */
+        .indent-level-2 { margin-left: 3.0rem; color: #343a40; } /* Book Titles */
+        
+        .bst-output {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            padding: 10px;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container mt-5">
+    <header class="text-center mb-5">
+        <h1 class="display-4">📚 Digital Library Organizer 💻</h1>
+        <p class="lead">A PHP demonstration of Recursion, Hash Tables, and Binary Search Trees.</p>
+    </header>
+
+    <?php
+    // --- PHP LOGIC SETUP (Re-defining classes and data structures) ---
+
+    // Part I Data: Nested Array for Recursion
+    $library = [
+        "Fiction" => [
+            "Fantasy" => ["Harry Potter", "The Hobbit"],
+            "Mystery" => ["Sherlock Holmes", "Gone Girl"]
+        ],
+        "Non-Fiction" => [
+            "Science" => ["A Brief History of Time", "The Selfish Gene"],
+            "Biography" => ["Steve Jobs", "Becoming"]
+        ]
+    ];
+
+    // Part II Data: Associative Array (Hash Table)
+    $bookInfo = [
+        "Harry Potter" => ["author" => "J.K. Rowling", "year" => 1997, "genre" => "Fantasy"],
+        "The Hobbit" => ["author" => "J.R.R. Tolkien", "year" => 1937, "genre" => "Fantasy"],
+        "Sherlock Holmes" => ["author" => "Arthur Conan Doyle", "year" => 1887, "genre" => "Mystery"],
+        "Gone Girl" => ["author" => "Gillian Flynn", "year" => 2012, "genre" => "Mystery"],
+        "A Brief History of Time" => ["author" => "Stephen Hawking", "year" => 1988, "genre" => "Science"],
+        "The Selfish Gene" => ["author" => "Richard Dawkins", "year" => 1976, "genre" => "Science"],
+        "Steve Jobs" => ["author" => "Walter Isaacson", "year" => 2011, "genre" => "Biography"],
+        "Becoming" => ["author" => "Michelle Obama", "year" => 2018, "genre" => "Biography"],
+    ];
+
+    // Part III Classes: BST Implementation
+    class Node {
+        public $data;
+        public $left;
+        public $right;
+        public function __construct(string $data) {
+            $this->data = $data;
+            $this->left = null;
+            $this->right = null;
+        }
+    }
+
+    class BinarySearchTree {
+        public $root;
+        public $traversalOutput = []; // Array to store Inorder Traversal results
+
+        public function __construct() { $this->root = null; }
+
+        private function _insert(?Node $node, string $data): Node {
+            if ($node === null) { return new Node($data); }
+            if (strcasecmp($data, $node->data) < 0) {
+                $node->left = $this->_insert($node->left, $data);
+            } elseif (strcasecmp($data, $node->data) > 0) {
+                $node->right = $this->_insert($node->right, $data);
+            }
+            return $node;
+        }
+
+        public function insert(string $data): void { $this->root = $this->_insert($this->root, $data); }
+
+        private function _search(?Node $node, string $data): bool {
+            if ($node === null) { return false; }
+            if (strcasecmp($data, $node->data) == 0) { return true; }
+            elseif (strcasecmp($data, $node->data) < 0) { return $this->_search($node->left, $data); }
+            else { return $this->_search($node->right, $data); }
+        }
+
+        public function search(string $data): bool { return $this->_search($this->root, $data); }
+
+        public function inorderTraversal(?Node $node): void {
+            if ($node !== null) {
+                $this->inorderTraversal($node->left);
+                $this->traversalOutput[] = $node->data; // Store results instead of echoing
+                $this->inorderTraversal($node->right);
+            }
+        }
+    }
+    
+    // --- PHP FUNCTION DEFINITIONS FOR WEB OUTPUT ---
+    
+    // Part I Function: Recursive Directory Display (Adapted for Bootstrap/HTML)
+    function displayLibrary(array $library, int $indent = 0) {
+        // Use custom CSS classes for indentation and styling
+        $class = "list-group-item ";
+        if ($indent == 0) $class .= "indent-level-0 list-group-item-primary";
+        elseif ($indent == 1) $class .= "indent-level-1 list-group-item-success";
+        else $class .= "indent-level-2 list-group-item-light";
+
+        echo "<ul class='list-group list-group-flush border p-2' style='margin-left: " . ($indent * 1.5) . "rem;'>";
+        
+        foreach ($library as $key => $value) {
+            if (is_array($value)) {
+                // Category/Folder
+                echo "<li class='list-group-item $class' style='font-size: 1.1em;'>📁 " . htmlspecialchars($key) . "</li>";
+                // Recurse for the sub-folder
+                displayLibrary($value, $indent + 1);
+            } else {
+                // Book Title
+                echo "<li class='list-group-item indent-level-2 list-group-item-action' data-book-title='" . htmlspecialchars($value) . "'>📖 " . htmlspecialchars($value) . "</li>";
+            }
+        }
+        echo "</ul>";
+    }
+
+    // Part II Function: Hash Table Book Details
+    function getBookInfo(string $title, array $bookInfo): string {
+        $output = "";
+        if (isset($bookInfo[$title])) {
+            $details = $bookInfo[$title];
+            $output .= "<strong>Title:</strong> " . htmlspecialchars($title) . "<br>";
+            $output .= "<strong>Author:</strong> " . htmlspecialchars($details["author"]) . "<br>";
+            $output .= "<strong>Year:</strong> " . htmlspecialchars($details["year"]) . "<br>";
+            $output .= "<strong>Genre:</strong> " . htmlspecialchars($details["genre"]) . "<br>";
+        } else {
+            $output = "<span class='text-danger'>Book \"$title\" not found in Hash Table.</span>";
+        }
+        return $output;
+    }
+    ?>
+
+    <div class="row">
+        
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Part I: Recursive Directory Display 🔄</h5>
+                </div>
+                <div class="card-body p-0">
+                    <?php displayLibrary($library); ?>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Part II: Hash Table (Associative Array) 🗄️</h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">Quick retrieval of book metadata (Example: **Harry Potter**):</p>
+                    <div class="alert alert-info" role="alert">
+                        <?php echo getBookInfo("Harry Potter", $bookInfo); ?>
+                    </div>
+                    
+                    <p class="card-text mt-3">Test Case (Book not found):</p>
+                    <div class="alert alert-warning" role="alert">
+                        <?php echo getBookInfo("Inferno", $bookInfo); ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><hr>
+
+    <div class="card shadow-sm mb-5">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0">Part III: Binary Search Tree (BST) for Book Titles 🌲</h5>
+        </div>
+        <div class="card-body">
+            
+            <?php
+            $bst = new BinarySearchTree();
+            $titles = array_keys($bookInfo); // Get all titles from the hash table
+
+            foreach ($titles as $title) {
+                $bst->insert($title);
+            }
+            ?>
+            
+            <h6 class="mt-3">Inorder Traversal (Alphabetical List)</h6>
+            <div class="bst-output">
+                <?php
+                $bst->inorderTraversal($bst->root);
+                echo implode("\n", $bst->traversalOutput);
+                ?>
+            </div>
+
+            <h6 class="mt-4">BST Search Demonstration</h6>
+            <ul class="list-group list-group-flush">
+                <?php
+                $searchTitles = ["The Hobbit", "The Selfish Gene", "Inferno", "GONE GIRL"];
+
+                foreach ($searchTitles as $title) {
+                    $result = $bst->search($title);
+                    $badge_class = $result ? 'bg-success' : 'bg-danger';
+                    $status = $result ? 'Found!' : 'Not Found.';
+                    echo "<li class='list-group-item d-flex justify-content-between align-items-center'>";
+                    echo "Searching for \"<strong>" . htmlspecialchars($title) . "</strong>\"";
+                    echo "<span class='badge $badge_class rounded-pill'>$status</span>";
+                    echo "</li>";
+                }
+                ?>
+            </ul>
+
+        </div>
+    </div>
+
+</div><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
